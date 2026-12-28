@@ -1,3 +1,4 @@
+import Script from "next/script";
 import type { Metadata } from "next";
 import { Inter, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
@@ -25,7 +26,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${sourceSerif.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-white text-slate-800">{children}</body>
+      <body className="flex min-h-full flex-col bg-white text-slate-800">{children}  <Script src="https://www.googletagmanager.com/gtag/js?id=G-LKR3WMCFBF" strategy="afterInteractive" />
+        <Script id="ga4" strategy="afterInteractive">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-LKR3WMCFBF');`}</Script>
+      </body>
     </html>
   );
 }
