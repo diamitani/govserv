@@ -1,5 +1,6 @@
 import { getServices } from "./data";
 import type { GovService } from "./types";
+import { detectPlace, placeFromMessages, placeLabel, placeWords, servicesForPlace } from "./location";
 
 /**
  * Local GovGuide engine — the default chat brain when no AI_API_KEY or
@@ -22,17 +23,22 @@ const STOP = new Set([
   "help","please","thanks","thank","hi","hey","hello","yo","ok","okay","so",
 ]);
 
-// Intent → boosted service IDs + extra keywords
-const INTENTS: { ids: string[]; keywords: string[] }[] = [
-  { ids: ["chi-dfss-rent", "il-ihda-housing", "chi-cha-hcv"], keywords: ["rent", "rental", "evict", "eviction", "landlord", "apartment", "lease", "homeless", "housing", "behind on rent", "pay rent"] },
-  { ids: ["il-dhs-snap", "il-dhs-wic"], keywords: ["food", "groceries", "grocery", "eat", "hungry", "snap", "ebt", "link card", "wic", "pantry"] },
-  { ids: ["cook-ceda-liheap", "fed-fcc-lifeline"], keywords: ["electric", "electricity", "utility", "utilities", "gas", "heat", "heating", "comed", "power", "bill", "shutoff", "disconnection", "liheap", "cooling", "air conditioning"] },
-  { ids: ["il-hfs-medicaid", "cook-health-carelink", "chi-cdph", "fed-medicare"], keywords: ["health", "doctor", "medical", "hospital", "insurance", "medicaid", "clinic", "prescription", "dentist", "mental health", "pregnant", "pregnancy"] },
-  { ids: ["il-ides-ui", "cook-workforce"], keywords: ["unemployment", "job", "jobs", "laid off", "fired", "work", "ides", "benefits", "claim", "certify"] },
-  { ids: ["chi-cta-fare"], keywords: ["bus", "train", "cta", "transportation", "transit", "fare", "senior", "ride", "metra", "pace"] },
-  { ids: ["cook-legalaid"], keywords: ["lawyer", "legal", "court", "eviction", "sue", "attorney", "rights", "denied", "appeal", "custody", "divorce"] },
-  { ids: ["il-dhs-wic", "il-dhs-ccap", "fed-headstart", "chi-early-learning"], keywords: ["baby", "infant", "child", "kids", "pregnant", "breastfeeding", "formula"] },
+// Intent → the categories and words that answer it (no place-specific IDs)
+const INTENTS: { categories: string[]; names: RegExp; keywords: string[] }[] = [
+  { categories: ["Housing"], names: /\brent|evict|housing|shelter/i, keywords: ["rent", "rental", "evict", "evicted", "eviction", "landlord", "apartment", "lease", "homeless", "housing", "shelter"] },
+  { categories: ["Food", "Food & Nutrition"], names: /\bsnap\b|food|\bwic\b|nutrition|pantry/i, keywords: ["food", "groceries", "grocery", "hungry", "snap", "ebt", "link card", "wic", "pantry"] },
+  { categories: ["Utilities"], names: /energy|utilit|liheap|lieap|electric|heat|water|weatheriz/i, keywords: ["electric", "electricity", "utility", "utilities", "gas", "heat", "heating", "power", "water bill", "energy", "shutoff", "disconnection", "liheap", "lieap", "cooling", "air conditioning"] },
+  { categories: ["Healthcare", "Health", "Health & Coverage"], names: /medicaid|health|clinic|medicare/i, keywords: ["health", "doctor", "medical", "hospital", "insurance", "medicaid", "clinic", "prescription", "dentist", "pregnant", "pregnancy"] },
+  { categories: ["Employment", "Jobs & Benefits", "Work & Unemployment"], names: /unemployment|workforce|job|career/i, keywords: ["unemployment", "job", "jobs", "laid off", "fired", "work", "hiring"] },
+  { categories: ["Transportation"], names: /transit|\bbus\b|\bfares?\b|\brides?\b/i, keywords: ["bus", "train", "transportation", "transit", "fare", "ride"] },
+  { categories: ["Legal Aid"], names: /legal/i, keywords: ["lawyer", "legal", "court", "sue", "attorney", "custody", "divorce", "eviction"] },
+  { categories: ["Family & Childcare"], names: /child|head start|\bwic\b|family/i, keywords: ["baby", "infant", "child", "childcare", "kids", "breastfeeding", "formula"] },
 ];
+
+const hasWord = (text: string, word: string) => new RegExp(`\\b${word}\\b`, "i").test(text);
+
+// Nearer programs first.
+const NEARNESS: Record<string, number> = { city: 6, county: 5, state: 4, federal: 0 };
 
 function tokenize(text: string): string[] {
   return text
@@ -82,9 +88,12 @@ function primaryContact(s: GovService): string {
   return `${s.contacts[0]?.label ?? "Contact"}: ${s.contacts[0]?.value ?? ""}`;
 }
 
-export function answerLocally(userText: string, services?: GovService[]): LocalAnswer {
+export function answerLocally(userText: string, services?: GovService[], earlierTexts: string[] = []): LocalAnswer {
   const text = userText.trim();
   const lower = text.toLowerCase();
+  const all = services ?? getServices();
+  const place = placeFromMessages([...earlierTexts, text], all);
+  const local = servicesForPlace(all, place);
 
   // Greetings
   if (/^(hi|hey|hello|yo|good (morning|afternoon|evening)|howdy)\b/.test(lower) && lower.length < 40) {
@@ -106,32 +115,38 @@ export function answerLocally(userText: string, services?: GovService[]): LocalA
     };
   }
 
-  const tokens = tokenize(text);
+  const skip = placeWords(place);
+  // A bare place ("Charlotte NC") is a follow-up to what they asked before.
+  let need = text;
+  const needOf = (t: string) => tokenize(t).filter((w) => !placeWords(detectPlace(t, all)).has(w) && !skip.has(w) && !/^\d+$/.test(w));
+  if (needOf(need).length === 0 && earlierTexts.length) need = earlierTexts[earlierTexts.length - 1];
+  const tokens = needOf(need);
 
-  // Intent boosts
-  const intentBoost = new Map<string, number>();
-  for (const intent of INTENTS) {
-    for (const kw of intent.keywords) {
-      if (lower.includes(kw)) {
-        for (const id of intent.ids) {
-          intentBoost.set(id, (intentBoost.get(id) ?? 0) + 10);
-        }
-      }
-    }
-  }
-
-  const registry = services ?? getServices();
+  const wanted = INTENTS.filter((i) => i.keywords.some((kw) => hasWord(need, kw)));
+  const registry = local;
   const scored = registry
-    .map((s) => ({ s, score: scoreService(s, tokens, intentBoost) }))
+    .map((s) => {
+      const onTopic = wanted.some((i) => i.categories.includes(s.category) || i.names.test(s.name));
+      const byName = wanted.some((i) => i.names.test(s.name));
+      // With a clear need, only programs about that need are eligible.
+      if (wanted.length && !onTopic) return { s, score: 0 };
+      const words = scoreService(s, tokens, new Map());
+      const score = (onTopic ? 20 : 0) + (byName ? 15 : 0) + Math.min(words, 20);
+      return { s, score: score > 0 ? score + NEARNESS[s.scope.level] * (onTopic ? 3 : 1) : 0 };
+    })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 4);
 
+  const askPlace = "Tell me your city and state (or ZIP) and I'll match programs where you live.";
+
   // No match
   if (scored.length === 0) {
+    const where = place ? ` for ${placeLabel(place)}` : "";
     return {
       reply:
-        "I couldn't match that to a program in my database yet — I currently cover Chicago, Cook County, and Illinois programs for **food, housing, utilities, health, employment, transportation, and legal help**.\n\nCould you tell me a bit more about your situation? For example: \"I lost my job and need help with bills\" or \"My electric bill is past due.\"",
+        `I couldn't match that to a program in my database${where} yet. Calling **2-1-1** will reach local help in most areas.\n\n` +
+        (place ? "Could you tell me a bit more about what you need: food, housing, utilities, health, work, transportation or legal help?" : askPlace),
       serviceCards: [],
       actionPlan: [],
     };
@@ -140,7 +155,12 @@ export function answerLocally(userText: string, services?: GovService[]): LocalA
   const top = scored.map((x) => x.s);
   const first = top[0];
 
-  let reply = `Based on what you told me, here are the programs most likely to help:\n\n`;
+  let reply = place?.state
+    ? `Here are the programs most likely to help in **${placeLabel(place)}**:\n\n`
+    : `I don't know where you are yet, so these are nationwide programs only. ${askPlace}\n\n`;
+  if (place?.state && !top.some((s) => s.scope.level === "city" || s.scope.level === "county")) {
+    reply += `I don't have a city or county program for this there yet, so these are statewide or federal. **2-1-1** can point you to local help.\n\n`;
+  }
   for (const s of top) {
     reply += `### ${s.name}\n`;
     reply += `${s.description.split(".")[0]}.\n\n`;

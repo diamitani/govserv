@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { readRegistry } from "@/lib/server-data";
 import { answerLocally, sanitizeServiceCards } from "@/lib/govguide";
+import { placeFromMessages, servicesForPlace } from "@/lib/location";
 import type { ChatApiRequest, ChatApiResponse, GovService } from "@/lib/types";
 
 /**
@@ -24,6 +25,7 @@ function systemPrompt(registry: GovService[]): string {
 
 You help people find government programs and benefits. Rules:
 - ONLY recommend services from the catalog below. Never invent programs, agencies, deadlines, or contact info.
+- The catalog is already limited to the person's location. Never name a program from another city, county or state. If you do not know their city and state, ask.
 - When you recommend services, set the response's "serviceCards" array to their IDs (from the catalog, exactly as written).
 - Include a concrete "actionPlan" array of 3–5 short steps (documents to gather, who to call, where to apply, deadlines).
 - Be warm, plain-spoken, and concise. Use markdown. If the user's situation doesn't match any catalog service, say so and ask a clarifying question.
@@ -127,8 +129,10 @@ export async function POST(req: Request) {
   if (messages.length === 0) {
     return NextResponse.json({ error: "messages array is required" }, { status: 400 });
   }
-  const lastUser = [...messages].reverse().find((m) => m.role === "user");
-  const registry = await readRegistry();
+  const all = await readRegistry();
+  const userTexts = messages.filter((m) => m.role === "user").map((m) => m.content);
+  // Every path (AI or local) only ever sees programs that serve the asked place.
+  const registry = servicesForPlace(all, placeFromMessages(userTexts, all));
 
   // (1) OpenAI-compatible API
   try {
@@ -143,6 +147,6 @@ export async function POST(req: Request) {
   if (rostr) return NextResponse.json(rostr);
 
   // (3) Local GovGuide engine — default at launch
-  const local = answerLocally(lastUser?.content ?? "", registry);
+  const local = answerLocally(userTexts[userTexts.length - 1] ?? "", all, userTexts.slice(0, -1));
   return NextResponse.json(local satisfies ChatApiResponse);
 }

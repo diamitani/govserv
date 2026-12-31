@@ -10,8 +10,8 @@ import { uid, useLocalStorage } from "@/lib/store";
 import type { ChatMessage, ChatThread, DashboardState } from "@/lib/types";
 
 const SUGGESTIONS = [
-  "I need help paying rent",
-  "Help me apply for SNAP",
+  "I need help paying rent in Chicago, IL",
+  "Help me apply for SNAP in Charlotte, NC",
   "What should I bring to my appointment?",
   "Find utility assistance in Chicago",
 ];

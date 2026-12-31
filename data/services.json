@@ -141444,5 +141444,131 @@
    "https://azstateparks.com/fee-schedule",
    "https://azstateparks.com/press/fees-increase-at-arizona-state-parks-and-trails-to-support-park-operations"
   ]
+ },
+ {
+  "agency": "Mecklenburg County Department of Community Resources",
+  "applyLinks": [
+   {
+    "label": "Mecklenburg Energy Assistance",
+    "url": "https://dcr.mecknc.gov/energy"
+   },
+   {
+    "label": "Apply online with NC ePASS",
+    "url": "https://epass.nc.gov"
+   }
+  ],
+  "category": "Utilities",
+  "contacts": [
+   {
+    "kind": "phone",
+    "label": "Energy Assistance",
+    "value": "704-336-3000"
+   },
+   {
+    "kind": "in-person",
+    "label": "Community Resource Center",
+    "value": "3205 Freedom Dr., Suite 1000, Charlotte, NC 28208"
+   }
+  ],
+  "cost": "Free",
+  "deadlines": [
+   {
+    "date": null,
+    "label": "CIP",
+    "note": "Year-round, until funds run out"
+   },
+   {
+    "date": "2027-01-04",
+    "label": "LIEAP opens to all eligible households",
+    "note": "Jan. 4 to March 31. Dec. 1-31 is for age 60+ and some people with disabilities"
+   }
+  ],
+  "description": "Help for eligible low-income households with heating or cooling bills. The Crisis Intervention Program (CIP) runs year-round for a past due or final-notice bill. The Low-Income Energy Assistance Program (LIEAP) is a one-time heating payment of $300 to $500, and you do not have to be behind to apply.",
+  "eligibility": [
+   "Mecklenburg County household responsible for the energy bill, with at least one U.S. citizen or legal resident",
+   "CIP: income at or below 150% of the federal poverty level and a heating or cooling emergency",
+   "LIEAP: 130% of the poverty level under age 60, 150% at 60 or over"
+  ],
+  "id": "nc-meck-energy-assistance",
+  "languages": [
+   "English",
+   "Spanish"
+  ],
+  "name": "Mecklenburg Energy Assistance (CIP and LIEAP)",
+  "prerequisites": [
+   "A past due or final notice bill for crisis help"
+  ],
+  "scope": {
+   "county": "Mecklenburg",
+   "level": "county",
+   "state": "NC"
+  },
+  "sources": [
+   "https://dcr.mecknc.gov/energy"
+  ],
+  "verifiedAt": "2026-12-31",
+  "whatToBring": [
+   "Your energy account number",
+   "Proof of income",
+   "The bill you are responsible for"
+  ]
+ },
+ {
+  "agency": "Crisis Assistance Ministry (Charlotte nonprofit)",
+  "applyLinks": [
+   {
+    "label": "Get help",
+    "url": "https://crisisassistance.org/get-help/"
+   }
+  ],
+  "category": "Utilities",
+  "contacts": [
+   {
+    "kind": "phone",
+    "label": "Main office",
+    "value": "(704) 371-3001"
+   },
+   {
+    "kind": "in-person",
+    "label": "Office",
+    "value": "500-A Spratt St., Charlotte, NC 28206"
+   }
+  ],
+  "cost": "Free",
+  "deadlines": [
+   {
+    "date": null,
+    "label": "Lobby hours",
+    "note": "Monday to Friday, 9 a.m. to 4 p.m., except holidays"
+   }
+  ],
+  "description": "Short-term emergency rent and utility assistance for income-qualified Mecklenburg County residents, plus a free store and financial coaching.",
+  "eligibility": [
+   "Income-qualified Mecklenburg County residents facing a financial crisis"
+  ],
+  "id": "nc-meck-crisis-assistance-ministry",
+  "languages": [
+   "English",
+   "Spanish"
+  ],
+  "name": "Crisis Assistance Ministry: Emergency Utility and Rent Help",
+  "prerequisites": [
+   "For utilities: a past due bill or disconnection notice"
+  ],
+  "scope": {
+   "county": "Mecklenburg",
+   "level": "county",
+   "state": "NC"
+  },
+  "sources": [
+   "https://crisisassistance.org/get-help/",
+   "https://crisisassistance.org/about-us/contact-us/"
+  ],
+  "verifiedAt": "2026-12-31",
+  "whatToBring": [
+   "Past due bill or disconnection notice in the name of an adult at that address",
+   "Photo ID",
+   "Proof of income"
+  ]
  }
 ]
