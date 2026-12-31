@@ -19,8 +19,11 @@ export function LevelBadge({ level }: { level: string }) {
 }
 
 export function DeadlineBadge({ service }: { service: GovService }) {
-  const dated = service.deadlines.filter((d) => d.date).sort((a, b) => a.date!.localeCompare(b.date!));
+  // Only upcoming dates belong on the card; a past opening date is not a deadline.
+  const today = new Date().toISOString().slice(0, 10);
+  const dated = service.deadlines.filter((d) => d.date && d.date >= today).sort((a, b) => a.date!.localeCompare(b.date!));
   if (dated.length === 0) {
+    if (service.deadlines.some((d) => d.date)) return null;
     return (
       <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
         Rolling intake
@@ -38,7 +41,7 @@ export function DeadlineBadge({ service }: { service: GovService }) {
       title={`${next.label}: ${next.date}${next.note ? ` — ${next.note}` : ""}`}
     >
       <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current" />
-      {urgent ? `Due ${next.date}` : next.date}
+      {/open/i.test(next.label) ? `Opens ${next.date}` : urgent ? `Due ${next.date}` : next.date}
     </span>
   );
 }
